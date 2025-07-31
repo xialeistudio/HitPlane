@@ -1,13 +1,22 @@
-import { _decorator, Component, input, Input, EventTouch, Vec3, UITransform, Node } from 'cc';
+import { _decorator, Component, input, Input, EventTouch, Vec3, UITransform, Node, Prefab, instantiate, AudioSource } from 'cc';
+import { BulletController } from './BulletController';
 const { ccclass, property } = _decorator;
 
 @ccclass('HeroController')
 export class HeroController extends Component {
     @property(Number)
     moveSpeed: number = 1000;
+    @property(Prefab)
+    bulletPrefab: Prefab = null;
+    @property(Number)
+    fireRate: number = 0.5;
+
+    fireAudio: AudioSource = null;
 
     private _targetPos: Vec3 = new Vec3(); // 目标位置
     private _isTouching: boolean = false;
+    private _lastFireTime: number = 0;
+    private _heroHeight: number = 0;
 
     start() {
         // 监听触摸事件
@@ -18,6 +27,8 @@ export class HeroController extends Component {
 
         // 初始位置设为当前节点位置
         this._targetPos.set(this.node.position);
+        this._heroHeight = this.node.getComponent(UITransform).height;
+        this.fireAudio = this.node.getComponent(AudioSource);
     }
 
     onTouchStart(event: EventTouch) {
@@ -41,6 +52,19 @@ export class HeroController extends Component {
     }
 
     update(deltaTime: number) {
+        this.move(deltaTime);
+        this.fire(deltaTime);
+    }
+
+    onDestroy() {
+        // 取消事件监听
+        input.off(Input.EventType.TOUCH_START, this.onTouchStart, this);
+        input.off(Input.EventType.TOUCH_MOVE, this.onTouchMove, this);
+        input.off(Input.EventType.TOUCH_END, this.onTouchEnd, this);
+        input.off(Input.EventType.TOUCH_CANCEL, this.onTouchEnd, this);
+    }
+
+    private move(deltaTime: number) {
         if (!this._isTouching) return;
 
         // 平滑移动到目标位置
@@ -60,12 +84,18 @@ export class HeroController extends Component {
             this.node.setPosition(currentPos);
         }
     }
-
-    onDestroy() {
-        // 取消事件监听
-        input.off(Input.EventType.TOUCH_START, this.onTouchStart, this);
-        input.off(Input.EventType.TOUCH_MOVE, this.onTouchMove, this);
-        input.off(Input.EventType.TOUCH_END, this.onTouchEnd, this);
-        input.off(Input.EventType.TOUCH_CANCEL, this.onTouchEnd, this);
+    private fire(deltaTime: number) {
+        this._lastFireTime += deltaTime;
+        if (this._lastFireTime < this.fireRate) return;
+        this.fireAudio.play();
+        this._lastFireTime = 0;
+        const bullet = instantiate(this.bulletPrefab);
+        bullet.setPosition(this.node.position.x, this.node.position.y + this._heroHeight / 2 + 20, 0);
+        const controller = bullet.getComponent(BulletController);
+        controller.direction = new Vec3(0, 1, 0);
+        controller.collisionTag = 1;
+        controller.damage = 10;
+        controller.moveSpeed = 1000;
+        this.node.parent.addChild(bullet);
     }
 }
