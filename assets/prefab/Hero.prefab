@@ -34,14 +34,17 @@
       },
       {
         "__id__": 10
+      },
+      {
+        "__id__": 12
       }
     ],
     "_prefab": {
-      "__id__": 12
+      "__id__": 14
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": 0,
+      "x": 0.242,
       "y": -486.5,
       "z": 0
     },
@@ -188,6 +191,8 @@
       "__expectedType__": "cc.Prefab"
     },
     "fireRate": 0.2,
+    "health": 100,
+    "damage": 10,
     "_id": ""
   },
   {
@@ -220,6 +225,36 @@
     "fileId": "9cbtMSykZGNJbGu7Wp3b+H"
   },
   {
+    "__type__": "cc.CircleCollider2D",
+    "_name": "",
+    "_objFlags": 0,
+    "__editorExtras__": {},
+    "node": {
+      "__id__": 1
+    },
+    "_enabled": true,
+    "__prefab": {
+      "__id__": 13
+    },
+    "tag": 0,
+    "_group": 2,
+    "_density": 1,
+    "_sensor": true,
+    "_friction": 0.2,
+    "_restitution": 0,
+    "_offset": {
+      "__type__": "cc.Vec2",
+      "x": 0,
+      "y": 0
+    },
+    "_radius": 15,
+    "_id": ""
+  },
+  {
+    "__type__": "cc.CompPrefabInfo",
+    "fileId": "02fPSZcEtIj5/WUNgMxUNh"
+  },
+  {
     "__type__": "cc.PrefabInfo",
     "root": {
       "__id__": 1
@@ -228,7 +263,6 @@
       "__id__": 0
     },
     "fileId": "ee+u1UaIhKo7WRfeC71EXA",
-    "instance": null,
     "targetOverrides": null
   }
 ]

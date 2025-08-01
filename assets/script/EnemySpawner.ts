@@ -1,4 +1,5 @@
 import { _decorator, Component, find, instantiate, Node, Prefab, Size, UITransform, Vec2 } from 'cc';
+import { EnemyController } from './EnemyController';
 const { ccclass, property } = _decorator;
 
 @ccclass('EnemySpawner')

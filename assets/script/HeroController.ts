@@ -1,4 +1,4 @@
-import { _decorator, Component, input, Input, EventTouch, Vec3, UITransform, Node, Prefab, instantiate, AudioSource } from 'cc';
+import { _decorator, Component, input, Input, EventTouch, Vec3, UITransform, Node, Prefab, instantiate, AudioSource, ITriggerEvent, Color, Sprite, Animation, Collider2D, Contact2DType } from 'cc';
 import { BulletController } from './BulletController';
 const { ccclass, property } = _decorator;
 
@@ -11,12 +11,19 @@ export class HeroController extends Component {
     @property(Number)
     fireRate: number = 0.5;
 
+    @property(Number)
+    health: number = 100;
+
+    @property(Number)
+    damage: number = 10;
+
     fireAudio: AudioSource = null;
 
     private _targetPos: Vec3 = new Vec3(); // 目标位置
     private _isTouching: boolean = false;
     private _lastFireTime: number = 0;
     private _heroHeight: number = 0;
+    private _collider: Collider2D = null;
 
     start() {
         // 监听触摸事件
@@ -29,6 +36,11 @@ export class HeroController extends Component {
         this._targetPos.set(this.node.position);
         this._heroHeight = this.node.getComponent(UITransform).height;
         this.fireAudio = this.node.getComponent(AudioSource);
+        // 添加碰撞回调
+        this._collider = this.node.getComponent(Collider2D);
+        if (this._collider) {
+            this._collider.on(Contact2DType.BEGIN_CONTACT, this.onBeginContact, this);
+        }
     }
 
     onTouchStart(event: EventTouch) {
@@ -62,6 +74,9 @@ export class HeroController extends Component {
         input.off(Input.EventType.TOUCH_MOVE, this.onTouchMove, this);
         input.off(Input.EventType.TOUCH_END, this.onTouchEnd, this);
         input.off(Input.EventType.TOUCH_CANCEL, this.onTouchEnd, this);
+        if (this._collider) {
+            this._collider.off(Contact2DType.BEGIN_CONTACT, this.onBeginContact, this);
+        }
     }
 
     private move(deltaTime: number) {
@@ -97,5 +112,37 @@ export class HeroController extends Component {
         controller.damage = 10;
         controller.moveSpeed = 1000;
         this.node.parent.addChild(bullet);
+    }
+
+    public takeDamage(damage: number) {
+        this.health -= damage;
+
+        // 被击闪红效果
+        const sprite = this.node.getComponent(Sprite);
+        if (sprite) {
+            const originalColor = sprite.color.clone(); // 保存原始颜色
+            sprite.color = new Color(255, 100, 100, 255); // 变红
+
+            // 50ms后恢复原色
+            this.scheduleOnce(() => {
+                sprite.color = originalColor;
+            }, 0.05);
+        }
+
+        if (this.health <= 0) {
+            this._collider.enabled = false;
+            this.node.getComponent(Animation).play("hero_blowup");
+            this.node.getComponent(Animation).once(Animation.EventType.FINISHED, this.gameOver, this);
+        }
+    }
+    // 8 enemy
+    private onBeginContact(self: Collider2D, other: Collider2D) {
+        if (other.group === 8) {
+            this.takeDamage(this.health);
+        }
+    }
+
+    private gameOver() {
+        console.log('Game Over');
     }
 }
