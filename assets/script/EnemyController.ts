@@ -6,6 +6,9 @@ const { ccclass, property } = _decorator;
 @ccclass('EnemyController')
 export class EnemyController extends Component {
     @property(Number)
+    type: number = 1;
+
+    @property(Number)
     moveSpeed: number = 100;
 
     @property(Number)
@@ -78,6 +81,7 @@ export class EnemyController extends Component {
             this.audioSource.playOneShot(this.blowupAudioClip);
             this.node.getComponent(Animation).play(this.blowupAnimName);
             this.node.getComponent(Animation).once(Animation.EventType.FINISHED, () => {
+                this._heroController.onEnemyKilled(this.type);
                 this.node.destroy();
             });
         }
@@ -103,7 +107,7 @@ export class EnemyController extends Component {
         const controller = bullet.getComponent(BulletController);
         controller.direction = new Vec3(0, -1, 0);
         controller.damage = this.damage;
-        controller.moveSpeed = 1000;
+        controller.moveSpeed = 400;
         this.node.parent.addChild(bullet);
     }
 }

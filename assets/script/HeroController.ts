@@ -1,5 +1,6 @@
-import { _decorator, Component, input, Input, EventTouch, Vec3, UITransform, Node, Prefab, instantiate, AudioSource, ITriggerEvent, Color, Sprite, Animation, Collider2D, Contact2DType, AudioClip, director } from 'cc';
+import { _decorator, Component, input, Input, EventTouch, Vec3, UITransform, Node, Prefab, instantiate, AudioSource, ITriggerEvent, Color, Sprite, Animation, Collider2D, Contact2DType, AudioClip, director, find } from 'cc';
 import { BulletController } from './BulletController';
+import { GameUIController } from './GameUIController';
 const { ccclass, property } = _decorator;
 
 @ccclass('HeroController')
@@ -30,6 +31,8 @@ export class HeroController extends Component {
     private _lastFireTime: number = 0;
     private _heroHeight: number = 0;
     private _collider: Collider2D = null;
+    private _score: number = 0;
+    private _level: number = 1;
 
     start() {
         // 监听触摸事件
@@ -46,6 +49,11 @@ export class HeroController extends Component {
         if (this._collider) {
             this._collider.on(Contact2DType.BEGIN_CONTACT, this.onBeginContact, this);
         }
+        // 初始化分数和等级
+        const uiController = find("Canvas/UI").getComponent(GameUIController);
+        uiController.setScore(this._score);
+        uiController.setLevel(this._level);
+        uiController.setHp(this.health);
     }
 
     onTouchStart(event: EventTouch) {
@@ -121,6 +129,7 @@ export class HeroController extends Component {
 
     public takeDamage(damage: number) {
         this.health -= damage;
+        this.node.emit("hp_changed", this.health);
 
         // 被击闪红效果
         const sprite = this.node.getComponent(Sprite);
@@ -140,10 +149,14 @@ export class HeroController extends Component {
             this.node.getComponent(Animation).once(Animation.EventType.FINISHED, this.gameOver, this);
         }
     }
+
+    public onEnemyKilled(type: number) {
+        this._score += type * 10;
+        this.node.emit("score_changed", this._score);
+    }
     // 8 enemy
     // 16 enemy bullet
     private onBeginContact(self: Collider2D, other: Collider2D) {
-        console.log("HeroController onBeginContact", other.group);
         if (other.group === 8) {
             this.takeDamage(this.health);
         } else if (other.group === 16) {
