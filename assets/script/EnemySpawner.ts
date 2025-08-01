@@ -22,9 +22,11 @@ export class EnemySpawner extends Component {
         if (this._lastSpawnTime < this.spawnInterval) return;
         this._lastSpawnTime = 0;
         const enemy = instantiate(this.enemyPrefab1);
-        enemy.getComponent(EnemyController).blowupAnimName = "enemy1_blowup";
-        enemy.getComponent(EnemyController).health = 10;
-        enemy.getComponent(EnemyController).moveSpeed = 300;
+        const enemyController = enemy.getComponent(EnemyController);
+        enemyController.blowupAnimName = "enemy1_blowup";
+        enemyController.health = 10;
+        enemyController.moveSpeed = 300;
+        enemyController.fireRate = 3;
 
         // 获取敌人精灵大小
         const enemyTransform = enemy.getComponent(UITransform);

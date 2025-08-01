@@ -124,7 +124,7 @@ export class HeroController extends Component {
         controller.collisionTag = 1;
         controller.damage = 10;
         controller.moveSpeed = 1000;
-        this.node.parent.addChild(bullet);
+        this.node.parent.insertChild(bullet, 2);
     }
 
     public takeDamage(damage: number) {
@@ -166,6 +166,7 @@ export class HeroController extends Component {
 
     private gameOver() {
         this.audioSource.playOneShot(this.gameOverAudioClip);
-        director.pause();
+        // director.pause();
+        director.loadScene("Main");
     }
 }

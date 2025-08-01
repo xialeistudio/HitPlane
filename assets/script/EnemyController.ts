@@ -108,7 +108,7 @@ export class EnemyController extends Component {
         controller.direction = new Vec3(0, -1, 0);
         controller.damage = this.damage;
         controller.moveSpeed = 400;
-        this.node.parent.addChild(bullet);
+        this.node.parent.insertChild(bullet, 0);
     }
 }
 

@@ -62,7 +62,7 @@
       "z": 1
     },
     "_mobility": 0,
-    "_layer": 33554432,
+    "_layer": 1073741824,
     "_euler": {
       "__type__": "cc.Vec3",
       "x": 0,
@@ -193,6 +193,8 @@
     "fireRate": 0.2,
     "health": 100,
     "damage": 10,
+    "fireAudioClip": null,
+    "gameOverAudioClip": null,
     "_id": ""
   },
   {
@@ -263,6 +265,7 @@
       "__id__": 0
     },
     "fileId": "ee+u1UaIhKo7WRfeC71EXA",
+    "instance": null,
     "targetOverrides": null
   }
 ]
