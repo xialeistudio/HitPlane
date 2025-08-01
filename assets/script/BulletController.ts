@@ -22,7 +22,12 @@ export class BulletController extends Component {
     }
 
     update(deltaTime: number) {
-        this.node.setPosition(this.node.position.x, this.node.position.y + this.moveSpeed * deltaTime, 0);
+        // 使用direction向量来移动子弹
+        const movement = Vec3.multiplyScalar(new Vec3(), this.direction, this.moveSpeed * deltaTime);
+        const newPos = Vec3.add(new Vec3(), this.node.position, movement);
+        this.node.setPosition(newPos);
+
+        // 检查边界销毁
         if (this.node.position.y > this._stageSize.height || this.node.position.y < -this._stageSize.height) {
             this.node.destroy();
         }

@@ -1,4 +1,4 @@
-import { _decorator, Component, input, Input, EventTouch, Vec3, UITransform, Node, Prefab, instantiate, AudioSource, ITriggerEvent, Color, Sprite, Animation, Collider2D, Contact2DType } from 'cc';
+import { _decorator, Component, input, Input, EventTouch, Vec3, UITransform, Node, Prefab, instantiate, AudioSource, ITriggerEvent, Color, Sprite, Animation, Collider2D, Contact2DType, AudioClip, director } from 'cc';
 import { BulletController } from './BulletController';
 const { ccclass, property } = _decorator;
 
@@ -17,7 +17,13 @@ export class HeroController extends Component {
     @property(Number)
     damage: number = 10;
 
-    fireAudio: AudioSource = null;
+    @property(AudioSource)
+    audioSource: AudioSource;
+
+    @property(AudioClip)
+    fireAudioClip: AudioClip = null;
+    @property(AudioClip)
+    gameOverAudioClip: AudioClip = null;
 
     private _targetPos: Vec3 = new Vec3(); // 目标位置
     private _isTouching: boolean = false;
@@ -35,7 +41,6 @@ export class HeroController extends Component {
         // 初始位置设为当前节点位置
         this._targetPos.set(this.node.position);
         this._heroHeight = this.node.getComponent(UITransform).height;
-        this.fireAudio = this.node.getComponent(AudioSource);
         // 添加碰撞回调
         this._collider = this.node.getComponent(Collider2D);
         if (this._collider) {
@@ -102,7 +107,7 @@ export class HeroController extends Component {
     private fire(deltaTime: number) {
         this._lastFireTime += deltaTime;
         if (this._lastFireTime < this.fireRate) return;
-        this.fireAudio.play();
+        this.audioSource.playOneShot(this.fireAudioClip);
         this._lastFireTime = 0;
         const bullet = instantiate(this.bulletPrefab);
         bullet.setPosition(this.node.position.x, this.node.position.y + this._heroHeight / 2 + 20, 0);
@@ -121,7 +126,7 @@ export class HeroController extends Component {
         const sprite = this.node.getComponent(Sprite);
         if (sprite) {
             const originalColor = sprite.color.clone(); // 保存原始颜色
-            sprite.color = new Color(255, 100, 100, 255); // 变红
+            sprite.color = new Color(200, 100, 100, 255); // 变红
 
             // 50ms后恢复原色
             this.scheduleOnce(() => {
@@ -136,13 +141,18 @@ export class HeroController extends Component {
         }
     }
     // 8 enemy
+    // 16 enemy bullet
     private onBeginContact(self: Collider2D, other: Collider2D) {
+        console.log("HeroController onBeginContact", other.group);
         if (other.group === 8) {
             this.takeDamage(this.health);
+        } else if (other.group === 16) {
+            this.takeDamage(this.damage);
         }
     }
 
     private gameOver() {
-        console.log('Game Over');
+        this.audioSource.playOneShot(this.gameOverAudioClip);
+        director.pause();
     }
 }

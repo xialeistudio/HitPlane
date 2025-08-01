@@ -1,5 +1,6 @@
-import { _decorator, Component, Node, Size, UITransform, find, ITriggerEvent, Animation, Sprite, Color, Collider2D, Contact2DType } from 'cc';
+import { _decorator, Component, Node, Size, UITransform, find, ITriggerEvent, Animation, Sprite, Color, Collider2D, Contact2DType, Prefab, instantiate, Vec3, AudioSource, AudioClip } from 'cc';
 import { HeroController } from './HeroController';
+import { BulletController } from './BulletController';
 const { ccclass, property } = _decorator;
 
 @ccclass('EnemyController')
@@ -13,9 +14,26 @@ export class EnemyController extends Component {
     @property(String)
     blowupAnimName: string = "enemy1_blowup";
 
+    @property(Prefab)
+    bulletPrefab: Prefab = null;
+
+    @property(Number)
+    fireRate: number = 1;
+
+    @property(Number)
+    damage: number = 10;
+
+    @property(AudioSource)
+    audioSource: AudioSource;
+
+    @property(AudioClip)
+    blowupAudioClip: AudioClip = null;
+
     private _stageSize: Size;
     private _spriteSize: Size;
     private _collider: Collider2D = null;
+    private _lastFireTime: number = 0;
+    private _heroController: HeroController = null;
 
     start() {
         this._stageSize = find('Canvas').getComponent(UITransform).contentSize;
@@ -24,6 +42,7 @@ export class EnemyController extends Component {
         if (this._collider) {
             this._collider.on(Contact2DType.BEGIN_CONTACT, this.onBeginContact, this);
         }
+        this._heroController = find('Canvas/Hero').getComponent(HeroController);
     }
 
     update(deltaTime: number) {
@@ -31,6 +50,7 @@ export class EnemyController extends Component {
         if (this.node.position.y < -this._stageSize.height - this._spriteSize.height) {
             this.node.destroy();
         }
+        this.fire(deltaTime);
     }
     onDestroy() {
         if (this._collider) {
@@ -55,6 +75,7 @@ export class EnemyController extends Component {
 
         if (this.health <= 0) {
             this._collider.enabled = false;
+            this.audioSource.playOneShot(this.blowupAudioClip);
             this.node.getComponent(Animation).play(this.blowupAnimName);
             this.node.getComponent(Animation).once(Animation.EventType.FINISHED, () => {
                 this.node.destroy();
@@ -65,11 +86,25 @@ export class EnemyController extends Component {
     // 2 Hero
     private onBeginContact(self: Collider2D, other: Collider2D) {
         if (other.group === 4) {
-            this.takeDamage(10);
+            other.node.destroy();
+            this.takeDamage(this._heroController.damage);
         }
         if (other.group === 2) {
             this.takeDamage(this.health);
         }
+    }
+
+    private fire(deltaTime: number) {
+        this._lastFireTime += deltaTime;
+        if (this._lastFireTime < this.fireRate) return;
+        this._lastFireTime = 0;
+        const bullet = instantiate(this.bulletPrefab);
+        bullet.setPosition(this.node.position.x, this.node.position.y - this._spriteSize.height / 2 - 20, 0);
+        const controller = bullet.getComponent(BulletController);
+        controller.direction = new Vec3(0, -1, 0);
+        controller.damage = this.damage;
+        controller.moveSpeed = 1000;
+        this.node.parent.addChild(bullet);
     }
 }
 
