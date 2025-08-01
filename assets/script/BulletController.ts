@@ -1,4 +1,4 @@
-import { _decorator, Component, Node, UITransform, Vec3 } from 'cc';
+import { _decorator, Component, Node, find, UITransform, Vec3, Size } from 'cc';
 const { ccclass, property } = _decorator;
 
 @ccclass('BulletController')
@@ -15,16 +15,15 @@ export class BulletController extends Component {
     @property(Number)
     collisionTag: number = 0;
 
-    private stageHeight: number = 0;
+    private _stageSize: Size;
 
     start() {
-        this.stageHeight = this.node.parent.getComponent(UITransform).height;
+        this._stageSize = find('Canvas').getComponent(UITransform).contentSize;
     }
 
     update(deltaTime: number) {
         this.node.setPosition(this.node.position.x, this.node.position.y + this.moveSpeed * deltaTime, 0);
-        if (this.node.position.y > this.stageHeight || this.node.position.y < -this.stageHeight) {
-            console.log('bullet destroy', this.node.position);
+        if (this.node.position.y > this._stageSize.height || this.node.position.y < -this._stageSize.height) {
             this.node.destroy();
         }
     }
