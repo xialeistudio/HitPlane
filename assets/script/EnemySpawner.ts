@@ -1,26 +1,28 @@
-import { _decorator, Component, find, instantiate, Node, Prefab, Size, UITransform, Vec2 } from 'cc';
+import { _decorator, Component, find, instantiate, Node, Prefab, Size, UITransform, Vec2, Color, Sprite } from 'cc';
 import { EnemyController } from './EnemyController';
 const { ccclass, property } = _decorator;
 
 /**
  * 敌机数值策划设计理念:
  * 
+ * 🎯 **关卡难度策略**：
+ *   - 保持生成频率稳定，维持游戏节奏
+ *   - 主要通过属性强化 (血量、伤害、速度) 增加挑战
+ *   - BOSS频率适度提升，增加关卡压力感
+ * 
  * 🛸 Enemy1 (小型战机) - 炮灰单位
- *   - 高频刷新 (0.8s) 提供持续压力
- *   - 移动快速 (350) 难以瞄准
- *   - 一击必杀 (10血) 给玩家成就感
- *   - 低伤害 (5) 单体威胁小
+ *   - 固定刷新 (0.8s) 维持基础节奏
+ *   - 关卡强化：速度+10%/关，血量+25%/关，伤害+20%/关
+ *   - 策略：数量恒定，单体威胁递增
  * 
  * ⚡ Enemy3 (精英战机) - 中坚力量  
- *   - 中频刷新 (6s) 阶段性挑战
- *   - 平衡属性 考验玩家技术
- *   - 中等伤害 (15) 需要重视
+ *   - 固定刷新 (6s) 保持战术节奏
+ *   - 平衡型强化，考验玩家技术进步
  * 
- * 🚀 Enemy2 (重型BOSS) - 终极威胁
- *   - 低频刷新 (25s) 营造紧张感
- *   - 超高血量 (800) 需持续输出
- *   - 高伤害+高射速 极度危险
- *   - 移动缓慢 (80) 给予反击机会
+ * 🚀 Enemy2 (重型BOSS) - 关卡节点
+ *   - 动态刷新 (30s→20s) 唯一频率变化
+ *   - 击杀BOSS = 关卡升级
+ *   - 关卡压力的主要来源
  */
 interface EnemyConfig {
     prefab: () => Prefab;
@@ -60,9 +62,63 @@ export class EnemySpawner extends Component {
     private _lastEnemy2SpawnTime: number = 0;
     private _lastEnemy3SpawnTime: number = 0;
     private _stageSize: Size;
+    private _heroNode: Node;
+    private _currentLevel: number = 1;    // 当前关卡
 
     start() {
         this._stageSize = find('Canvas').getComponent(UITransform).contentSize;
+        this._heroNode = find('Canvas/Hero');
+
+        // 监听Hero的关卡变化事件
+        if (this._heroNode) {
+            this._heroNode.on("level_changed", this.onLevelChanged, this);
+        }
+    }
+
+    onDestroy() {
+        // 取消事件监听
+        if (this._heroNode) {
+            this._heroNode.off("level_changed", this.onLevelChanged, this);
+        }
+    }
+
+    /**
+     * 响应关卡变化事件
+     */
+    private onLevelChanged(level: number) {
+        this._currentLevel = level;
+        console.log(`🎯 敌机强化！当前关卡: ${level}`);
+
+        // 调整生成间隔（关卡越高，敌人出现越频繁）
+        this.adjustSpawnIntervals();
+    }
+
+    /**
+ * 根据关卡调整敌机生成间隔
+ * 策划理念：保持节奏稳定，主要通过属性强化增加难度
+ */
+    private adjustSpawnIntervals() {
+        // 🛸 小兵：保持固定频率，维持游戏基础节奏
+        this.enemy1SpawnInterval = 0.8;  // 保持不变
+
+        // 🚀 BOSS：稍微增加频率作为关卡压力点（最快20秒）
+        this.enemy2SpawnInterval = Math.max(30 - (this._currentLevel - 1) * 0.5, 20);
+
+        // ⚡ 精英：保持固定频率，避免屏幕过于拥挤
+        this.enemy3SpawnInterval = 6;   // 保持不变
+
+        console.log(`📊 关卡${this._currentLevel}生成间隔: 小兵${this.enemy1SpawnInterval}s(固定), BOSS${this.enemy2SpawnInterval}s, 精英${this.enemy3SpawnInterval}s(固定)`);
+    }
+
+    /**
+     * 计算关卡强化系数
+     * @param baseValue 基础数值
+     * @param growthRate 成长率（每关增长百分比）
+     * @param maxMultiplier 最大倍数上限
+     */
+    private getLevelScaledValue(baseValue: number, growthRate: number = 0.15, maxMultiplier: number = 3.0): number {
+        const multiplier = 1 + Math.min((this._currentLevel - 1) * growthRate, maxMultiplier - 1);
+        return Math.floor(baseValue * multiplier);
     }
 
     update(deltaTime: number) {
@@ -152,16 +208,16 @@ export class EnemySpawner extends Component {
         const enemy = instantiate(config.prefab());
         const enemyController = enemy.getComponent(EnemyController);
 
-        // 配置敌机属性
+        // 根据关卡强化敌机属性
         enemyController.type = config.type;
-        enemyController.health = config.health;
-        enemyController.moveSpeed = config.moveSpeed;
-        enemyController.fireRate = config.fireRate;
-        enemyController.damage = config.damage;
+        enemyController.health = this.getLevelScaledValue(config.health, 0.25, 4.0);    // 血量每关+25%，最高4倍
+        enemyController.moveSpeed = this.getLevelScaledValue(config.moveSpeed, 0.10, 2.0); // 速度每关+10%，最高2倍
+        enemyController.fireRate = Math.max(config.fireRate - (this._currentLevel - 1) * 0.1, 0.3); // 射速加快，最快0.3秒
+        enemyController.damage = this.getLevelScaledValue(config.damage, 0.20, 3.0);     // 伤害每关+20%，最高3倍
+        enemyController.powerupRate = config.powerupRate;
         enemyController.flyAnimName = config.flyAnimName;
         enemyController.hitAnimName = config.hitAnimName;
         enemyController.blowupAnimName = config.blowupAnimName;
-        enemyController.powerupRate = config.powerupRate;
         // 设置生成位置
         this.setEnemySpawnPosition(enemy);
 

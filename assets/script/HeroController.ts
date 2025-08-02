@@ -201,11 +201,82 @@ export class HeroController extends Component {
 
     public onEnemyKilled(enemy: Node) {
         const controller = enemy.getComponent(EnemyController);
-        this._score += controller.type * 10;
+
+        // 计算积分（基础分数 × 关卡系数）
+        const baseScore = controller.type * 10;
+        const levelBonus = Math.floor(baseScore * (this._level - 1) * 0.5); // 每关增加50%积分
+        this._score += baseScore + levelBonus;
         this.node.emit("score_changed", this._score);
+
+        // 检查是否击杀BOSS（Enemy2）来升级
+        if (controller.type === 2) {
+            this.levelUp();
+        }
+
+        // PowerUp掉落检查
         if (Math.random() < controller.powerupRate) {
             this.spawnPowerup(enemy);
         }
+    }
+
+    /**
+ * 关卡升级系统
+ */
+    private levelUp() {
+        this._level++;
+
+        // 显示关卡升级效果
+        this.showLevelUpEffect();
+
+        // 发送关卡变化事件
+        this.node.emit("level_changed", this._level);
+
+        console.log(`🎉 关卡升级至 ${this._level}！`);
+    }
+
+    /**
+     * 显示关卡升级效果
+     */
+    private showLevelUpEffect() {
+        // 创建大号的关卡升级飘字
+        const floatingNode = new Node('LevelUpText');
+        const label = floatingNode.addComponent(Label);
+        const uiOpacity = floatingNode.addComponent(UIOpacity);
+        const transform = floatingNode.addComponent(UITransform);
+
+        // 设置升级文字样式
+        label.string = `🎉 关卡 ${this._level} 🎉`;
+        label.fontSize = 48;
+        label.color = new Color(255, 215, 0); // 金黄色
+
+        // 设置节点属性
+        transform.setContentSize(300, 80);
+        floatingNode.setPosition(0, 100, 0); // 屏幕中央上方
+        uiOpacity.opacity = 255;
+
+        // 添加到场景
+        this.node.parent.addChild(floatingNode);
+
+        // 升级特效动画
+        tween(floatingNode)
+            .parallel(
+                // 放大出现效果
+                tween(floatingNode)
+                    .set({ scale: new Vec3(0.5, 0.5, 1) })
+                    .to(0.3, { scale: new Vec3(1.2, 1.2, 1) }, { easing: 'backOut' })
+                    .to(0.2, { scale: new Vec3(1, 1, 1) }, { easing: 'quartOut' })
+                    .delay(1.0)
+                    .to(0.3, { scale: new Vec3(0.8, 0.8, 1) }, { easing: 'quartIn' }),
+
+                // 透明度效果
+                tween(uiOpacity)
+                    .delay(1.5)
+                    .to(0.5, { opacity: 0 }, { easing: 'quartOut' })
+            )
+            .call(() => {
+                floatingNode.destroy();
+            })
+            .start();
     }
     // 8 enemy
     // 16 enemy bullet
@@ -253,13 +324,20 @@ export class HeroController extends Component {
         let powerupName = '';
         let powerupValue = 0;
 
+        // 关卡系数：每关增加20%效果，但有上限避免过度强化
+        const levelMultiplier = 1 + Math.min((this._level - 1) * 0.2, 2.0); // 最高300%
+
         switch (controller.type) {
             case PowerupType.INCREASE_HP:
-                // 🩸 HP回复: 15-30随机血量
-                const hpBonus = Math.floor(Math.random() * 16) + 15; // 15-30
-                this.health = Math.min(this.health + hpBonus, 999); // 限制最大血量
+                // 🩸 HP回复: 基础15-30，关卡加成
+                const baseHp = Math.floor(Math.random() * 16) + 15; // 15-30
+                const hpBonus = Math.floor(baseHp * levelMultiplier);
+                this.health = Math.min(this.health + hpBonus, 999);
                 powerupName = 'HP回复';
                 powerupValue = hpBonus;
+                if (this._level > 1) {
+                    powerupName = `💫${powerupName}`;  // 高关卡添加特效标识
+                }
                 break;
 
             case PowerupType.INCREASE_BULLET_COUNT:
@@ -268,35 +346,51 @@ export class HeroController extends Component {
                     powerupName = '多重子弹';
                     powerupValue = 1;
                 } else {
-                    // 已达上限，转换为随机伤害加成
-                    const damageBonus = Math.floor(Math.random() * 8) + 5; // 5-12
+                    // 已达上限，转换为关卡加成伤害
+                    const baseDamage = Math.floor(Math.random() * 8) + 5; // 5-12
+                    const damageBonus = Math.floor(baseDamage * levelMultiplier);
                     this.damage += damageBonus;
                     powerupName = '伤害强化';
                     powerupValue = damageBonus;
+                    if (this._level > 1) {
+                        powerupName = `💫${powerupName}`;
+                    }
                 }
                 break;
 
             case PowerupType.INCREASE_DAMAGE:
-                // 💥 伤害提升: 3-8随机伤害
-                const damageBonus = Math.floor(Math.random() * 6) + 3; // 3-8
+                // 💥 伤害提升: 基础3-8，关卡加成
+                const baseDamage = Math.floor(Math.random() * 6) + 3; // 3-8
+                const damageBonus = Math.floor(baseDamage * levelMultiplier);
                 this.damage += damageBonus;
                 powerupName = '攻击力';
                 powerupValue = damageBonus;
+                if (this._level > 1) {
+                    powerupName = `💫${powerupName}`;
+                }
                 break;
 
             case PowerupType.INCREASE_FIRE_RATE:
                 if (this.fireRate > this.maxFireRate) {
-                    // 🔫 射速提升: 0.03-0.08随机提升
-                    const speedIncrease = Math.random() * 0.05 + 0.03; // 0.03-0.08
+                    // 🔫 射速提升: 基础0.03-0.08，关卡加成
+                    const baseSpeed = Math.random() * 0.05 + 0.03; // 0.03-0.08
+                    const speedIncrease = baseSpeed * levelMultiplier;
                     this.fireRate = Math.max(this.fireRate - speedIncrease, this.maxFireRate);
                     powerupName = '射速提升';
-                    powerupValue = Math.round((1 / this.fireRate) * 10) / 10; // 显示射击频率
+                    powerupValue = Math.round((1 / this.fireRate) * 10) / 10;
+                    if (this._level > 1) {
+                        powerupName = `💫${powerupName}`;
+                    }
                 } else {
-                    // 已达上限，转换为随机伤害加成
-                    const damageBonus = Math.floor(Math.random() * 8) + 6; // 6-13
+                    // 已达上限，转换为关卡加成伤害
+                    const baseDamage = Math.floor(Math.random() * 8) + 6; // 6-13
+                    const damageBonus = Math.floor(baseDamage * levelMultiplier);
                     this.damage += damageBonus;
                     powerupName = '极限强化';
                     powerupValue = damageBonus;
+                    if (this._level > 1) {
+                        powerupName = `💫${powerupName}`;
+                    }
                 }
                 break;
         }
