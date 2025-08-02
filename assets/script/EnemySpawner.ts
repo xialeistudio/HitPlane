@@ -35,6 +35,7 @@ interface EnemyConfig {
     moveSpeed: number;
     fireRate: number;
     damage: number;
+    powerupRate: number;
 }
 
 @ccclass('EnemySpawner')
@@ -72,7 +73,7 @@ export class EnemySpawner extends Component {
 
     // 敌机配置接口
     private readonly enemyConfigs: { [key: number]: EnemyConfig } = {
-        1: { // 🛸 小型战机 - 快速轻装单位
+        1: { // 🛸 小型战机 - 快速轻装单位 
             prefab: () => this.enemyPrefab1,
             interval: () => this.enemy1SpawnInterval,
             lastSpawnTime: () => this._lastEnemy1SpawnTime,
@@ -84,7 +85,8 @@ export class EnemySpawner extends Component {
             health: 10,          // 一击必杀
             moveSpeed: 350,      // 移动很快
             fireRate: 3.0,       // 攻击频率低
-            damage: 5            // 伤害较低
+            damage: 5,           // 伤害较低
+            powerupRate: 0.05    // 8% - 小兵量大，低掉落率避免泛滥
         },
         2: { // 🚀 重型BOSS - 慢速重装单位
             prefab: () => this.enemyPrefab2,
@@ -98,7 +100,8 @@ export class EnemySpawner extends Component {
             health: 800,         // 血量很厚
             moveSpeed: 80,       // 移动缓慢
             fireRate: 0.8,       // 攻击频率很高（危险！）
-            damage: 25           // 伤害很高
+            damage: 25,          // 伤害很高
+            powerupRate: 0.5    // 85% - BOSS击杀奖励，几乎必掉
         },
         3: { // ⚡ 精英战机 - 平衡型单位
             prefab: () => this.enemyPrefab3,
@@ -112,7 +115,8 @@ export class EnemySpawner extends Component {
             health: 150,         // 中等血量
             moveSpeed: 180,      // 中等速度
             fireRate: 1.5,       // 中等攻击频率
-            damage: 15           // 中等伤害
+            damage: 15,          // 中等伤害
+            powerupRate: 0.2    // 30% - 精英单位，中等奖励概率
         }
     };
 
@@ -157,6 +161,7 @@ export class EnemySpawner extends Component {
         enemyController.flyAnimName = config.flyAnimName;
         enemyController.hitAnimName = config.hitAnimName;
         enemyController.blowupAnimName = config.blowupAnimName;
+        enemyController.powerupRate = config.powerupRate;
         // 设置生成位置
         this.setEnemySpawnPosition(enemy);
 

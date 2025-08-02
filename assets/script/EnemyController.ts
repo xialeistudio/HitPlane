@@ -32,6 +32,9 @@ export class EnemyController extends Component {
     @property(Number)
     damage: number = 10;
 
+    @property(Number)
+    powerupRate: number = 0.1;
+
     private _stageSize: Size;
     private _spriteSize: Size;
     private _collider: Collider2D = null;
@@ -71,7 +74,7 @@ export class EnemyController extends Component {
             this._collider.enabled = false;
             this.node.getComponent(Animation).play(this.blowupAnimName);
             this.node.getComponent(Animation).once(Animation.EventType.FINISHED, () => {
-                this._heroController.onEnemyKilled(this);
+                this._heroController.onEnemyKilled(this.node);
                 this.node.destroy();
             });
         }

@@ -193,8 +193,21 @@
     "fireRate": 0.2,
     "health": 100,
     "damage": 10,
-    "fireAudioClip": null,
-    "gameOverAudioClip": null,
+    "audioSource": {
+      "__id__": 10
+    },
+    "fireAudioClip": {
+      "__uuid__": "c4677695-56d5-47c3-96c3-8a30341ea1ec",
+      "__expectedType__": "cc.AudioClip"
+    },
+    "gameOverAudioClip": {
+      "__uuid__": "ecfdfdcd-7ee2-4bf7-b01e-f13329f7e4e0",
+      "__expectedType__": "cc.AudioClip"
+    },
+    "powerupPrefab": {
+      "__uuid__": "d9dba16e-1586-4390-951d-2210aaf709fa",
+      "__expectedType__": "cc.Prefab"
+    },
     "_id": ""
   },
   {
