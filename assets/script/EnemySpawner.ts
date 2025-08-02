@@ -51,9 +51,9 @@ export class EnemySpawner extends Component {
     @property(Prefab)
     enemyPrefab3: Prefab = null;
 
-    enemy1SpawnInterval: number = 0.8;    // 🛸 小兵: 0.8秒 - 持续压力
-    enemy2SpawnInterval: number = 10;     // 🚀 BOSS: 25秒 - 定期高威胁
-    enemy3SpawnInterval: number = 5;      // ⚡ 精英: 6秒 - 中等威胁
+    enemy1SpawnInterval: number = 0.5;    // 🛸 小兵: 0.5秒 - 持续压力
+    enemy2SpawnInterval: number = 60;     // 🚀 BOSS: 60秒 - 定期高威胁
+    enemy3SpawnInterval: number = 6;      // ⚡ 精英: 6秒 - 中等威胁
 
     private _lastEnemy1SpawnTime: number = 0;
     private _lastEnemy2SpawnTime: number = 0;
@@ -96,7 +96,7 @@ export class EnemySpawner extends Component {
  */
     private adjustSpawnIntervals() {
         // 🛸 小兵：保持固定频率，维持游戏基础节奏
-        this.enemy1SpawnInterval = 0.8;  // 保持不变
+        this.enemy1SpawnInterval = 0.5;  // 保持不变
 
         // 🚀 BOSS：稍微增加频率作为关卡压力点（最快20秒）
         this.enemy2SpawnInterval = Math.max(30 - (this._currentLevel - 1) * 0.5, 20);
@@ -139,7 +139,7 @@ export class EnemySpawner extends Component {
             moveSpeed: 350,      // 移动很快
             fireRate: 3.0,       // 攻击频率低
             damage: 5,           // 伤害较低
-            powerupRate: 0.5    // 5% - 小兵量大，低掉落率避免泛滥
+            powerupRate: 0.05    // 5% - 小兵量大，低掉落率避免泛滥
         },
         2: { // 🚀 重型BOSS - 慢速重装单位
             prefab: () => this.enemyPrefab2,
@@ -215,6 +215,9 @@ export class EnemySpawner extends Component {
         enemyController.flyAnimName = config.flyAnimName;
         enemyController.hitAnimName = config.hitAnimName;
         enemyController.blowupAnimName = config.blowupAnimName;
+
+        // 血条显示策略：小兵不显示，BOSS和精英显示
+        enemyController.showHealthBar = config.type !== 1; // Enemy1(小兵)不显示血条
         // 设置生成位置
         this.setEnemySpawnPosition(enemy);
 

@@ -1,4 +1,4 @@
-import { _decorator, Component, Node, Size, UITransform, find, ITriggerEvent, Animation, Sprite, Color, Collider2D, Contact2DType, Prefab, instantiate, Vec3 } from 'cc';
+import { _decorator, Component, Node, Size, UITransform, find, ITriggerEvent, Animation, Sprite, Color, Collider2D, Contact2DType, Prefab, instantiate, Vec3, Graphics } from 'cc';
 import { HeroController } from './HeroController';
 import { BulletController } from './BulletController';
 const { ccclass, property } = _decorator;
@@ -35,6 +35,9 @@ export class EnemyController extends Component {
     @property(Number)
     powerupRate: number = 0.1;
 
+    @property(Boolean)
+    showHealthBar: boolean = true;  // 是否显示血条
+
     // 死亡状态标记，防止重复处理
     public isDead: boolean = false;
 
@@ -44,6 +47,9 @@ export class EnemyController extends Component {
     private _lastFireTime: number = 0;
     private _heroController: HeroController = null;
     private _animation: Animation = null;
+    private _maxHealth: number = 0;       // 最大血量
+    private _healthBarNode: Node = null;  // 血条节点
+    private _healthBarGraphics: Graphics = null; // 血条绘制组件
 
     start() {
         this._stageSize = find('Canvas').getComponent(UITransform).contentSize;
@@ -54,6 +60,14 @@ export class EnemyController extends Component {
         }
         this._heroController = find('Canvas/Hero').getComponent(HeroController);
         this._animation = this.node.getComponent(Animation);
+
+        // 记录最大血量
+        this._maxHealth = this.health;
+
+        // 创建血条（如果启用）
+        if (this.showHealthBar) {
+            this.createHealthBar();
+        }
     }
 
     update(deltaTime: number) {
@@ -67,6 +81,11 @@ export class EnemyController extends Component {
         if (this._collider) {
             this._collider.off(Contact2DType.BEGIN_CONTACT, this.onBeginContact, this);
         }
+
+        // 清理血条
+        if (this._healthBarNode) {
+            this._healthBarNode.destroy();
+        }
     }
 
     public takeDamage(damage: number) {
@@ -78,9 +97,18 @@ export class EnemyController extends Component {
         this.health -= damage;
         this.playHitAnim();
 
+        // 更新血条
+        this.updateHealthBar();
+
         if (this.health <= 0) {
             this.isDead = true; // 立即标记为已死亡
             this._collider.enabled = false;
+
+            // 隐藏血条
+            if (this._healthBarNode) {
+                this._healthBarNode.active = false;
+            }
+
             console.log(`💥 敌机死亡 Type${this.type} (isDead: ${this.isDead})`);
             this.node.getComponent(Animation).play(this.blowupAnimName);
             this.node.getComponent(Animation).once(Animation.EventType.FINISHED, () => {
@@ -132,6 +160,76 @@ export class EnemyController extends Component {
         this.scheduleOnce(() => {
             sprite.color = originalColor;
         }, 0.05);
+    }
+
+    /**
+     * 创建敌机血条
+     */
+    private createHealthBar() {
+        // 创建血条节点
+        this._healthBarNode = new Node('HealthBar');
+        this._healthBarNode.setParent(this.node);
+
+        // 设置血条位置（敌机下方）
+        const yOffset = -this._spriteSize.height / 2 - 10; // 距离敌机底部8像素
+        this._healthBarNode.setPosition(0, yOffset, 0);
+
+        // 添加Graphics组件用于绘制弧形血条
+        this._healthBarGraphics = this._healthBarNode.addComponent(Graphics);
+
+        // 添加UITransform组件
+        const transform = this._healthBarNode.addComponent(UITransform);
+        transform.setContentSize(this._spriteSize.width, 10); // 根据sprite宽度调整
+
+        // 初始绘制血条
+        this.updateHealthBar();
+    }
+
+    /**
+ * 更新血条显示 - 绘制弧形血条
+ */
+    private updateHealthBar() {
+        if (!this._healthBarGraphics || this.isDead) return;
+
+        // 计算血量百分比
+        const healthPercent = Math.max(0, this.health / this._maxHealth);
+
+        // 清除之前的绘制
+        this._healthBarGraphics.clear();
+
+        // 只有有血量时才绘制
+        if (healthPercent <= 0) return;
+
+        // 弧形参数 - 根据敌机宽度调整
+        const spriteWidth = this._spriteSize.width;
+        const arcWidth = spriteWidth;      // 弧形宽度为sprite的80%
+        const arcHeight = 8;                     // 弧形高度
+        const barThickness = 2;                  // 血条厚度
+
+        // 计算弧形路径点
+        const segments = 20; // 弧形分段数，越多越平滑
+        const points: Vec3[] = [];
+
+        for (let i = 0; i <= segments; i++) {
+            const t = i / segments * healthPercent; // 根据血量百分比截断
+            const x = (t - 0.5) * arcWidth;         // X坐标从-arcWidth/2到+arcWidth/2
+            const y = Math.pow(2 * t - 1, 2) * arcHeight; // 抛物线形状向下弯曲
+            points.push(new Vec3(x, y, 0));
+        }
+
+        // 绘制弧形血条
+        this._healthBarGraphics.lineWidth = barThickness;
+        this._healthBarGraphics.strokeColor = new Color(231, 76, 60, 255); // 红色血条
+        this._healthBarGraphics.lineCap = Graphics.LineCap.ROUND; // 圆形端点
+
+        // 开始绘制路径
+        if (points.length > 1) {
+            this._healthBarGraphics.moveTo(points[0].x, points[0].y);
+            for (let i = 1; i < points.length; i++) {
+                this._healthBarGraphics.lineTo(points[i].x, points[i].y);
+            }
+            this._healthBarGraphics.stroke();
+        }
     }
 }
 
