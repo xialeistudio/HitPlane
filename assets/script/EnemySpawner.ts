@@ -51,12 +51,9 @@ export class EnemySpawner extends Component {
     @property(Prefab)
     enemyPrefab3: Prefab = null;
 
-    @property(Number)
     enemy1SpawnInterval: number = 0.8;    // 🛸 小兵: 0.8秒 - 持续压力
-    @property(Number)
-    enemy2SpawnInterval: number = 30;     // 🚀 BOSS: 25秒 - 定期高威胁
-    @property(Number)
-    enemy3SpawnInterval: number = 6;      // ⚡ 精英: 6秒 - 中等威胁
+    enemy2SpawnInterval: number = 10;     // 🚀 BOSS: 25秒 - 定期高威胁
+    enemy3SpawnInterval: number = 5;      // ⚡ 精英: 6秒 - 中等威胁
 
     private _lastEnemy1SpawnTime: number = 0;
     private _lastEnemy2SpawnTime: number = 0;
@@ -142,7 +139,7 @@ export class EnemySpawner extends Component {
             moveSpeed: 350,      // 移动很快
             fireRate: 3.0,       // 攻击频率低
             damage: 5,           // 伤害较低
-            powerupRate: 0.05    // 8% - 小兵量大，低掉落率避免泛滥
+            powerupRate: 0.5    // 5% - 小兵量大，低掉落率避免泛滥
         },
         2: { // 🚀 重型BOSS - 慢速重装单位
             prefab: () => this.enemyPrefab2,
@@ -153,11 +150,11 @@ export class EnemySpawner extends Component {
             flyAnimName: "enemy2_fly",
             hitAnimName: "enemy2_hit",
             type: 2,
-            health: 800,         // 血量很厚
+            health: 200,         // 血量很厚
             moveSpeed: 80,       // 移动缓慢
             fireRate: 0.8,       // 攻击频率很高（危险！）
             damage: 25,          // 伤害很高
-            powerupRate: 0.5    // 85% - BOSS击杀奖励，几乎必掉
+            powerupRate: 1
         },
         3: { // ⚡ 精英战机 - 平衡型单位
             prefab: () => this.enemyPrefab3,
@@ -168,11 +165,11 @@ export class EnemySpawner extends Component {
             flyAnimName: null,
             hitAnimName: "enemy3_hit",
             type: 3,
-            health: 150,         // 中等血量
+            health: 100,         // 中等血量
             moveSpeed: 180,      // 中等速度
             fireRate: 1.5,       // 中等攻击频率
             damage: 15,          // 中等伤害
-            powerupRate: 0.2    // 30% - 精英单位，中等奖励概率
+            powerupRate: 0.3    // 30% - 精英单位，中等奖励概率
         }
     };
 

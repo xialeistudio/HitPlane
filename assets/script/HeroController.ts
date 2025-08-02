@@ -201,7 +201,6 @@ export class HeroController extends Component {
 
     public onEnemyKilled(enemy: Node) {
         const controller = enemy.getComponent(EnemyController);
-
         // 计算积分（基础分数 × 关卡系数）
         const baseScore = controller.type * 10;
         const levelBonus = Math.floor(baseScore * (this._level - 1) * 0.5); // 每关增加50%积分
@@ -210,6 +209,7 @@ export class HeroController extends Component {
 
         // 检查是否击杀BOSS（Enemy2）来升级
         if (controller.type === 2) {
+            console.log(`💀 BOSS击杀！准备升级到关卡 ${this._level + 1}`);
             this.levelUp();
         }
 
@@ -225,13 +225,13 @@ export class HeroController extends Component {
     private levelUp() {
         this._level++;
 
+        console.log(`🎉 关卡升级至 ${this._level}！`);
+
         // 显示关卡升级效果
         this.showLevelUpEffect();
 
         // 发送关卡变化事件
         this.node.emit("level_changed", this._level);
-
-        console.log(`🎉 关卡升级至 ${this._level}！`);
     }
 
     /**

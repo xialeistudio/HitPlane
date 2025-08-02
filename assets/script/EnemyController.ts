@@ -35,6 +35,9 @@ export class EnemyController extends Component {
     @property(Number)
     powerupRate: number = 0.1;
 
+    // 死亡状态标记，防止重复处理
+    public isDead: boolean = false;
+
     private _stageSize: Size;
     private _spriteSize: Size;
     private _collider: Collider2D = null;
@@ -67,13 +70,21 @@ export class EnemyController extends Component {
     }
 
     public takeDamage(damage: number) {
+        // 防止死亡敌机继续受伤
+        if (this.isDead) {
+            return;
+        }
+
         this.health -= damage;
         this.playHitAnim();
 
         if (this.health <= 0) {
+            this.isDead = true; // 立即标记为已死亡
             this._collider.enabled = false;
+            console.log(`💥 敌机死亡 Type${this.type} (isDead: ${this.isDead})`);
             this.node.getComponent(Animation).play(this.blowupAnimName);
             this.node.getComponent(Animation).once(Animation.EventType.FINISHED, () => {
+                console.log(`🎬 死亡动画结束，通知Hero击杀 Type${this.type}`);
                 this._heroController.onEnemyKilled(this.node);
                 this.node.destroy();
             });
