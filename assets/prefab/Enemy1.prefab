@@ -185,6 +185,7 @@
     "__prefab": {
       "__id__": 9
     },
+    "type": 1,
     "moveSpeed": 100,
     "health": 100,
     "blowupAnimName": "enemy1_blowup",
