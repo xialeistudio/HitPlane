@@ -1,6 +1,7 @@
 import { _decorator, Component, input, Input, EventTouch, Vec3, UITransform, Node, Prefab, instantiate, AudioSource, ITriggerEvent, Color, Sprite, Animation, Collider2D, Contact2DType, AudioClip, director, find } from 'cc';
 import { BulletController } from './BulletController';
 import { GameUIController } from './GameUIController';
+import { EnemyController } from './EnemyController';
 const { ccclass, property } = _decorator;
 
 @ccclass('HeroController')
@@ -150,8 +151,8 @@ export class HeroController extends Component {
         }
     }
 
-    public onEnemyKilled(type: number) {
-        this._score += type * 10;
+    public onEnemyKilled(enemy: EnemyController) {
+        this._score += enemy.type * 10;
         this.node.emit("score_changed", this._score);
     }
     // 8 enemy

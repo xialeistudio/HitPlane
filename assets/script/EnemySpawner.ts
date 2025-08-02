@@ -2,6 +2,21 @@ import { _decorator, Component, find, instantiate, Node, Prefab, Size, UITransfo
 import { EnemyController } from './EnemyController';
 const { ccclass, property } = _decorator;
 
+interface EnemyConfig {
+    prefab: () => Prefab;
+    interval: () => number;
+    lastSpawnTime: () => number;
+    setLastSpawnTime: (time: number) => void;
+    blowupAnimName: string;
+    flyAnimName: string;
+    hitAnimName: string;
+    type: number;
+    health: number;
+    moveSpeed: number;
+    fireRate: number;
+    damage: number;
+}
+
 @ccclass('EnemySpawner')
 export class EnemySpawner extends Component {
     @property(Prefab)
@@ -36,17 +51,20 @@ export class EnemySpawner extends Component {
     }
 
     // 敌机配置接口
-    private readonly enemyConfigs = {
+    private readonly enemyConfigs: { [key: number]: EnemyConfig } = {
         1: {
             prefab: () => this.enemyPrefab1,
             interval: () => this.enemy1SpawnInterval,
             lastSpawnTime: () => this._lastEnemy1SpawnTime,
             setLastSpawnTime: (time: number) => this._lastEnemy1SpawnTime = time,
             blowupAnimName: "enemy1_blowup",
+            flyAnimName: null,
+            hitAnimName: null,
             type: 1,
             health: 10,
             moveSpeed: 200,
-            fireRate: 2
+            fireRate: 2,
+            damage: 10
         },
         2: {
             prefab: () => this.enemyPrefab2,
@@ -54,10 +72,13 @@ export class EnemySpawner extends Component {
             lastSpawnTime: () => this._lastEnemy2SpawnTime,
             setLastSpawnTime: (time: number) => this._lastEnemy2SpawnTime = time,
             blowupAnimName: "enemy2_blowup",
+            flyAnimName: "enemy2_fly",
+            hitAnimName: "enemy2_hit",
             type: 2,
             health: 500,
             moveSpeed: 50,
-            fireRate: 2
+            fireRate: 2,
+            damage: 10
         },
         3: {
             prefab: () => this.enemyPrefab3,
@@ -65,10 +86,13 @@ export class EnemySpawner extends Component {
             lastSpawnTime: () => this._lastEnemy3SpawnTime,
             setLastSpawnTime: (time: number) => this._lastEnemy3SpawnTime = time,
             blowupAnimName: "enemy3_blowup",
+            flyAnimName: null,
+            hitAnimName: "enemy3_hit",
             type: 3,
             health: 100,
             moveSpeed: 100,
-            fireRate: 2
+            fireRate: 2,
+            damage: 10
         }
     };
 
@@ -104,13 +128,16 @@ export class EnemySpawner extends Component {
         const enemy = instantiate(config.prefab());
         const enemyController = enemy.getComponent(EnemyController);
 
+        console.log('spawn enemy', config);
         // 配置敌机属性
-        enemyController.blowupAnimName = config.blowupAnimName;
         enemyController.type = config.type;
         enemyController.health = config.health;
         enemyController.moveSpeed = config.moveSpeed;
         enemyController.fireRate = config.fireRate;
-
+        enemyController.damage = config.damage;
+        enemyController.flyAnimName = config.flyAnimName;
+        enemyController.hitAnimName = config.hitAnimName;
+        enemyController.blowupAnimName = config.blowupAnimName;
         // 设置生成位置
         this.setEnemySpawnPosition(enemy);
 
