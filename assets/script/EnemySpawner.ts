@@ -53,7 +53,7 @@ export class EnemySpawner extends Component {
 
     enemy1SpawnInterval: number = 0.5;    // 🛸 小兵: 0.5秒 - 持续压力
     enemy2SpawnInterval: number = 60;     // 🚀 BOSS: 60秒 - 定期高威胁
-    enemy3SpawnInterval: number = 6;      // ⚡ 精英: 6秒 - 中等威胁
+    enemy3SpawnInterval: number = 3;      // ⚡ 精英: 6秒 - 中等威胁
 
     private _lastEnemy1SpawnTime: number = 0;
     private _lastEnemy2SpawnTime: number = 0;
@@ -102,7 +102,7 @@ export class EnemySpawner extends Component {
         this.enemy2SpawnInterval = Math.max(30 - (this._currentLevel - 1) * 0.5, 20);
 
         // ⚡ 精英：保持固定频率，避免屏幕过于拥挤
-        this.enemy3SpawnInterval = 6;   // 保持不变
+        this.enemy3SpawnInterval = 3;   // 保持不变
 
         console.log(`📊 关卡${this._currentLevel}生成间隔: 小兵${this.enemy1SpawnInterval}s(固定), BOSS${this.enemy2SpawnInterval}s, 精英${this.enemy3SpawnInterval}s(固定)`);
     }
@@ -139,7 +139,7 @@ export class EnemySpawner extends Component {
             moveSpeed: 350,      // 移动很快
             fireRate: 3.0,       // 攻击频率低
             damage: 5,           // 伤害较低
-            powerupRate: 0.05    // 5% - 小兵量大，低掉落率避免泛滥
+            powerupRate: 0.1    // 5% - 小兵量大，低掉落率避免泛滥
         },
         2: { // 🚀 重型BOSS - 慢速重装单位
             prefab: () => this.enemyPrefab2,
