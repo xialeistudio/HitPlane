@@ -2,6 +2,26 @@ import { _decorator, Component, find, instantiate, Node, Prefab, Size, UITransfo
 import { EnemyController } from './EnemyController';
 const { ccclass, property } = _decorator;
 
+/**
+ * 敌机数值策划设计理念:
+ * 
+ * 🛸 Enemy1 (小型战机) - 炮灰单位
+ *   - 高频刷新 (0.8s) 提供持续压力
+ *   - 移动快速 (350) 难以瞄准
+ *   - 一击必杀 (10血) 给玩家成就感
+ *   - 低伤害 (5) 单体威胁小
+ * 
+ * ⚡ Enemy3 (精英战机) - 中坚力量  
+ *   - 中频刷新 (6s) 阶段性挑战
+ *   - 平衡属性 考验玩家技术
+ *   - 中等伤害 (15) 需要重视
+ * 
+ * 🚀 Enemy2 (重型BOSS) - 终极威胁
+ *   - 低频刷新 (25s) 营造紧张感
+ *   - 超高血量 (800) 需持续输出
+ *   - 高伤害+高射速 极度危险
+ *   - 移动缓慢 (80) 给予反击机会
+ */
 interface EnemyConfig {
     prefab: () => Prefab;
     interval: () => number;
@@ -29,11 +49,11 @@ export class EnemySpawner extends Component {
     enemyPrefab3: Prefab = null;
 
     @property(Number)
-    enemy1SpawnInterval: number = 1;
+    enemy1SpawnInterval: number = 0.8;    // 🛸 小兵: 0.8秒 - 持续压力
     @property(Number)
-    enemy2SpawnInterval: number = 60;
+    enemy2SpawnInterval: number = 30;     // 🚀 BOSS: 25秒 - 定期高威胁
     @property(Number)
-    enemy3SpawnInterval: number = 10;
+    enemy3SpawnInterval: number = 6;      // ⚡ 精英: 6秒 - 中等威胁
 
     private _lastEnemy1SpawnTime: number = 0;
     private _lastEnemy2SpawnTime: number = 0;
@@ -52,7 +72,7 @@ export class EnemySpawner extends Component {
 
     // 敌机配置接口
     private readonly enemyConfigs: { [key: number]: EnemyConfig } = {
-        1: {
+        1: { // 🛸 小型战机 - 快速轻装单位
             prefab: () => this.enemyPrefab1,
             interval: () => this.enemy1SpawnInterval,
             lastSpawnTime: () => this._lastEnemy1SpawnTime,
@@ -61,12 +81,12 @@ export class EnemySpawner extends Component {
             flyAnimName: null,
             hitAnimName: null,
             type: 1,
-            health: 10,
-            moveSpeed: 200,
-            fireRate: 2,
-            damage: 10
+            health: 10,          // 一击必杀
+            moveSpeed: 350,      // 移动很快
+            fireRate: 3.0,       // 攻击频率低
+            damage: 5            // 伤害较低
         },
-        2: {
+        2: { // 🚀 重型BOSS - 慢速重装单位
             prefab: () => this.enemyPrefab2,
             interval: () => this.enemy2SpawnInterval,
             lastSpawnTime: () => this._lastEnemy2SpawnTime,
@@ -75,12 +95,12 @@ export class EnemySpawner extends Component {
             flyAnimName: "enemy2_fly",
             hitAnimName: "enemy2_hit",
             type: 2,
-            health: 500,
-            moveSpeed: 50,
-            fireRate: 2,
-            damage: 10
+            health: 800,         // 血量很厚
+            moveSpeed: 80,       // 移动缓慢
+            fireRate: 0.8,       // 攻击频率很高（危险！）
+            damage: 25           // 伤害很高
         },
-        3: {
+        3: { // ⚡ 精英战机 - 平衡型单位
             prefab: () => this.enemyPrefab3,
             interval: () => this.enemy3SpawnInterval,
             lastSpawnTime: () => this._lastEnemy3SpawnTime,
@@ -89,10 +109,10 @@ export class EnemySpawner extends Component {
             flyAnimName: null,
             hitAnimName: "enemy3_hit",
             type: 3,
-            health: 100,
-            moveSpeed: 100,
-            fireRate: 2,
-            damage: 10
+            health: 150,         // 中等血量
+            moveSpeed: 180,      // 中等速度
+            fireRate: 1.5,       // 中等攻击频率
+            damage: 15           // 中等伤害
         }
     };
 
@@ -128,7 +148,6 @@ export class EnemySpawner extends Component {
         const enemy = instantiate(config.prefab());
         const enemyController = enemy.getComponent(EnemyController);
 
-        console.log('spawn enemy', config);
         // 配置敌机属性
         enemyController.type = config.type;
         enemyController.health = config.health;
