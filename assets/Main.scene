@@ -692,9 +692,6 @@
       "__uuid__": "6d4664b2-ff71-430a-b8d8-7436b1c1aba2",
       "__expectedType__": "cc.Prefab"
     },
-    "enemy1SpawnInterval": 1,
-    "enemy2SpawnInterval": 200,
-    "enemy3SpawnInterval": 300,
     "_id": "36eXhYCR9La70eU0TEawSN"
   },
   {

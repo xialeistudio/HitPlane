@@ -7,26 +7,22 @@ const { ccclass, property } = _decorator;
 
 @ccclass('HeroController')
 export class HeroController extends Component {
-    @property(Number)
-    moveSpeed: number = 1000;
     @property(Prefab)
     bulletPrefab: Prefab = null;
     @property(Number)
+    maxFireRate: number = 0.15;
+
+    moveSpeed: number = 1000;
+
     fireRate: number = 0.5;
 
-    @property(Number)
-    maxFireRate: number = 0.1;    // 最快射速：每秒10发
 
-    @property(Number)
     bulletCount: number = 1;      // 当前子弹数量
 
-    @property(Number)
-    maxBulletCount: number = 7;   // 最多5发并排
+    maxBulletCount: number = 5;   // 最多5发并排
 
-    @property(Number)
     health: number = 100;
 
-    @property(Number)
     damage: number = 10;
 
     @property(AudioSource)
@@ -282,9 +278,11 @@ export class HeroController extends Component {
     // 16 enemy bullet
     private onBeginContact(self: Collider2D, other: Collider2D) {
         if (other.group === 8) {
-            this.takeDamage(this.health);
+            const enemyController = other.node.getComponent(EnemyController);
+            this.takeDamage(enemyController.damage * 5); // 碰撞伤害5倍
         } else if (other.group === 16) {
-            this.takeDamage(this.damage);
+            const bulletController = other.node.getComponent(BulletController);
+            this.takeDamage(bulletController.damage);
         } else if (other.group === 32) {
             this.onPowerup(other.node);
         }
@@ -347,7 +345,7 @@ export class HeroController extends Component {
                     powerupValue = 1;
                 } else {
                     // 已达上限，转换为关卡加成伤害
-                    const baseDamage = Math.floor(Math.random() * 8) + 5; // 5-12
+                    const baseDamage = Math.floor(Math.random() * 1) + 4; // 1-5
                     const damageBonus = Math.floor(baseDamage * levelMultiplier);
                     this.damage += damageBonus;
                     powerupName = '伤害强化';
@@ -383,7 +381,7 @@ export class HeroController extends Component {
                     }
                 } else {
                     // 已达上限，转换为关卡加成伤害
-                    const baseDamage = Math.floor(Math.random() * 8) + 6; // 6-13
+                    const baseDamage = Math.floor(Math.random()) + 4; // 1-5
                     const damageBonus = Math.floor(baseDamage * levelMultiplier);
                     this.damage += damageBonus;
                     powerupName = '极限强化';

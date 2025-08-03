@@ -51,9 +51,9 @@ export class EnemySpawner extends Component {
     @property(Prefab)
     enemyPrefab3: Prefab = null;
 
-    enemy1SpawnInterval: number = 0.5;    // 🛸 小兵: 0.5秒 - 持续压力
-    enemy2SpawnInterval: number = 60;     // 🚀 BOSS: 60秒 - 定期高威胁
-    enemy3SpawnInterval: number = 3;      // ⚡ 精英: 6秒 - 中等威胁
+    enemy1SpawnInterval: number = 0.8;    // 🛸 小兵: 0.8秒 - 持续压力
+    enemy2SpawnInterval: number = 60;     // 🚀 BOSS: 25秒 - 定期高威胁
+    enemy3SpawnInterval: number = 5;      // ⚡ 精英: 6秒 - 中等威胁
 
     private _lastEnemy1SpawnTime: number = 0;
     private _lastEnemy2SpawnTime: number = 0;
@@ -96,13 +96,13 @@ export class EnemySpawner extends Component {
  */
     private adjustSpawnIntervals() {
         // 🛸 小兵：保持固定频率，维持游戏基础节奏
-        this.enemy1SpawnInterval = 0.5;  // 保持不变
+        this.enemy1SpawnInterval = 0.2;  // 保持不变
 
         // 🚀 BOSS：稍微增加频率作为关卡压力点（最快20秒）
-        this.enemy2SpawnInterval = Math.max(30 - (this._currentLevel - 1) * 0.5, 20);
+        this.enemy2SpawnInterval = Math.max(30 - (this._currentLevel - 1) * 0.5, 10);
 
         // ⚡ 精英：保持固定频率，避免屏幕过于拥挤
-        this.enemy3SpawnInterval = 3;   // 保持不变
+        this.enemy3SpawnInterval = 2;   // 保持不变
 
         console.log(`📊 关卡${this._currentLevel}生成间隔: 小兵${this.enemy1SpawnInterval}s(固定), BOSS${this.enemy2SpawnInterval}s, 精英${this.enemy3SpawnInterval}s(固定)`);
     }
@@ -136,10 +136,10 @@ export class EnemySpawner extends Component {
             hitAnimName: null,
             type: 1,
             health: 10,          // 一击必杀
-            moveSpeed: 350,      // 移动很快
+            moveSpeed: 300,      // 移动很快
             fireRate: 3.0,       // 攻击频率低
             damage: 5,           // 伤害较低
-            powerupRate: 0.1    // 5% - 小兵量大，低掉落率避免泛滥
+            powerupRate: 0.08    // 8% - 小兵量大，低掉落率避免泛滥
         },
         2: { // 🚀 重型BOSS - 慢速重装单位
             prefab: () => this.enemyPrefab2,
@@ -150,10 +150,10 @@ export class EnemySpawner extends Component {
             flyAnimName: "enemy2_fly",
             hitAnimName: "enemy2_hit",
             type: 2,
-            health: 200,         // 血量很厚
-            moveSpeed: 80,       // 移动缓慢
+            health: 400,         // 血量很厚
+            moveSpeed: 50,       // 移动缓慢
             fireRate: 0.8,       // 攻击频率很高（危险！）
-            damage: 25,          // 伤害很高
+            damage: 30,          // 伤害很高
             powerupRate: 1
         },
         3: { // ⚡ 精英战机 - 平衡型单位
@@ -165,8 +165,8 @@ export class EnemySpawner extends Component {
             flyAnimName: null,
             hitAnimName: "enemy3_hit",
             type: 3,
-            health: 100,         // 中等血量
-            moveSpeed: 180,      // 中等速度
+            health: 50,         // 中等血量
+            moveSpeed: 150,      // 中等速度
             fireRate: 1.5,       // 中等攻击频率
             damage: 15,          // 中等伤害
             powerupRate: 0.3    // 30% - 精英单位，中等奖励概率
@@ -207,10 +207,10 @@ export class EnemySpawner extends Component {
 
         // 根据关卡强化敌机属性
         enemyController.type = config.type;
-        enemyController.health = this.getLevelScaledValue(config.health, 0.25, 4.0);    // 血量每关+25%，最高4倍
-        enemyController.moveSpeed = this.getLevelScaledValue(config.moveSpeed, 0.10, 2.0); // 速度每关+10%，最高2倍
+        enemyController.health = this.getLevelScaledValue(config.health, 0.50, 999);    // 血量每关+50%
+        enemyController.moveSpeed = this.getLevelScaledValue(config.moveSpeed, 0.1, 2.0); // 速度每关+10%，最高2倍
         enemyController.fireRate = Math.max(config.fireRate - (this._currentLevel - 1) * 0.1, 0.3); // 射速加快，最快0.3秒
-        enemyController.damage = this.getLevelScaledValue(config.damage, 0.20, 3.0);     // 伤害每关+20%，最高3倍
+        enemyController.damage = this.getLevelScaledValue(config.damage, 0.25, 10);     // 伤害每关+50%，最高10倍
         enemyController.powerupRate = config.powerupRate;
         enemyController.flyAnimName = config.flyAnimName;
         enemyController.hitAnimName = config.hitAnimName;
